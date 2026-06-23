@@ -55,3 +55,24 @@ def lookup(lang: str, word: str, pos: Optional[str]) -> Optional[tuple[str, str]
 
     cur.execute("SELECT pos, gloss FROM entries WHERE word = ? LIMIT 1", (word,))
     return cur.fetchone()
+
+
+def lookup_all(lang: str, word: str, pos: Optional[str]) -> Optional[list[tuple[str, str]]]:
+    """Return all (matched_pos, gloss) rows for word, or None if lang missing.
+
+    Same fallback rule as lookup(): pos-filtered rows if any exist, else all
+    rows for word regardless of pos.
+    """
+    conn = _get_connection(lang)
+    if conn is None:
+        return None
+
+    cur = conn.cursor()
+    if pos:
+        cur.execute("SELECT pos, gloss FROM entries WHERE word = ? AND pos = ?", (word, pos))
+        rows = cur.fetchall()
+        if rows:
+            return rows
+
+    cur.execute("SELECT pos, gloss FROM entries WHERE word = ?", (word,))
+    return cur.fetchall()

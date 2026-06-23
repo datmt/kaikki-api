@@ -61,6 +61,19 @@ def langs():
     return {"langs": lookup.available_langs()}
 
 
+@app.get("/word/{lang}/{word}")
+def word(lang: str, word: str, pos: Optional[str] = None):
+    if not lookup.has_lang(lang):
+        raise HTTPException(status_code=404, detail=f"no data for lang '{lang}'")
+
+    rows = lookup.lookup_all(lang, word, pos)
+    return {
+        "lang": lang,
+        "word": word,
+        "glosses": [{"pos": row_pos, "gloss": gloss} for row_pos, gloss in rows],
+    }
+
+
 @app.post("/extract/{lang}")
 async def extract(lang: str, file: UploadFile = File(...)):
     if not lookup.has_lang(lang):
